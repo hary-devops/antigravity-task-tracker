@@ -1,7 +1,12 @@
 {
   "name": "antigravity-task-tracker",
   "version": "0.1.0",
-  "private": true,
+  "description": "Live Task Tracker sidebar, side-pane, and inline chat card MCP App plugin for Google Antigravity.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/hary-devops/antigravity-task-tracker.git"
+  },
   "type": "module",
   "scripts": {
     "build": "node scripts/build-ui.mjs",
