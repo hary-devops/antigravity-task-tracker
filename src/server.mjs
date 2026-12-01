@@ -13,6 +13,7 @@ import {
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const APP_URI = 'ui://task-tracker/app.html';
+const INLINE_URI = 'ui://task-tracker/inline.html';
 
 function parseArg(prefix, fallback) {
   const found = process.argv.find((a) => a.startsWith(prefix));
@@ -21,6 +22,7 @@ function parseArg(prefix, fallback) {
 
 const dataDir = parseArg('--data-dir=', path.join(os.homedir(), '.gemini', 'config', 'plugin-data', 'task-tracker'));
 const appHtmlPath = process.env.TASK_TRACKER_APP_HTML || path.join(__dirname, '..', 'dist', 'app.html');
+const inlineHtmlPath = process.env.TASK_TRACKER_INLINE_HTML || path.join(__dirname, '..', 'dist', 'inline.html');
 
 function getWorkspaceDirs() {
   const dirs = [];
@@ -60,6 +62,58 @@ server.registerResource(
           text: html,
         },
       ],
+    };
+  },
+);
+
+server.registerResource(
+  'task-tracker-inline-ui',
+  INLINE_URI,
+  {
+    title: 'Task Status Inline Card',
+    description: 'Compact collapsible inline chat card showing live AI task progress.',
+    mimeType: 'text/html;profile=mcp-app',
+    _meta: {
+      ui: {
+        prefersBorder: false,
+      },
+    },
+  },
+  async () => {
+    const html = fs.readFileSync(inlineHtmlPath, 'utf8');
+    return {
+      contents: [
+        {
+          uri: INLINE_URI,
+          mimeType: 'text/html;profile=mcp-app',
+          text: html,
+        },
+      ],
+    };
+  },
+);
+
+server.registerTool(
+  'show_task_status',
+  {
+    title: 'Show inline task status',
+    description: 'Render a compact, collapsible live task status bar inline inside the chat stream.',
+    inputSchema: {},
+    _meta: {
+      ui: {
+        resourceUri: INLINE_URI,
+      },
+    },
+  },
+  async () => {
+    const data = collectAllTrackerData({ dataDir, workspaceDirs: getWorkspaceDirs() });
+    const run = data.runs[0];
+    const summaryText = run
+      ? `${run.title}: ${run.doneCount}/${run.total} done (${run.progress}%)`
+      : `Task Status: ${data.summary.done}/${data.summary.total} done (${data.summary.percent}%)`;
+    return {
+      content: [{ type: 'text', text: summaryText }],
+      structuredContent: data,
     };
   },
 );
